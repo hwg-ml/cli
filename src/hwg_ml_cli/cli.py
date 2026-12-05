@@ -132,7 +132,13 @@ def show():
     default=None,
     help="Submission server URL (uses stored server if not provided)",
 )
-def submit(file, token, server):
+@click.option(
+    "--use-gitignore/--no-gitignore",
+    is_flag=True,
+    default=True,
+    help="Exclude files matching the directory's .gitignore when submitting a directory",
+)
+def submit(file, token, server, use_gitignore):
     """Submit a file or directory to the submission platform. Directories are automatically zipped."""
     # Use stored token if not provided
     if token is None:
@@ -152,7 +158,7 @@ def submit(file, token, server):
     if server is None:
         server = get_submission_server()
     try:
-        result = submit_file(file, token, server)
+        result = submit_file(file, token, server, use_gitignore=use_gitignore)
         sys.exit(0)
     except FileNotFoundError as e:
         click.echo(f"❌ Error: {e}", err=True)

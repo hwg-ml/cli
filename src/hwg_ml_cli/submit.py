@@ -9,6 +9,7 @@ import zipfile
 import requests
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
+from pathspec import PathSpec
 from tqdm import tqdm
 
 
@@ -50,7 +51,11 @@ def print_submission_success(submission_id, version, is_late):
     print(f"   Status: {'LATE SUBMISSION' if is_late else 'On time'}")
 
 
-def create_zip_from_directory(directory_path: Path, output_path: Path = None) -> Path:
+def create_zip_from_directory(
+    directory_path: Path,
+    output_path: Path = None,
+    use_gitignore: bool = True,
+) -> Path:
     """
     Create a zip file from a directory.
 
@@ -58,6 +63,7 @@ def create_zip_from_directory(directory_path: Path, output_path: Path = None) ->
         directory_path: Path to the directory to zip
         output_path: Optional path for the output zip file. If not provided,
                     creates a temporary file.
+        use_gitignore: Whether to exclude files matching the directory's .gitignore.
 
     Returns:
         Path to the created zip file
@@ -72,16 +78,29 @@ def create_zip_from_directory(directory_path: Path, output_path: Path = None) ->
 
     print(f"📦 Zipping directory {directory_path.name}...")
 
-    # Count total files for progress
-    total_files = sum(1 for _ in directory_path.rglob("*") if _.is_file())
+    ignore_file = directory_path / ".gitignore"
+    ignore_spec = (
+        PathSpec.from_lines(
+            "gitignore", (directory_path / ".gitignore").read_text().splitlines()
+        )
+        if use_gitignore and ignore_file.is_file()
+        else None
+    )
+
+    files_to_zip = []
+    for root, _, filenames in os.walk(directory_path):
+        for filename in filenames:
+            file_path = Path(root) / filename
+            relative_path = file_path.relative_to(directory_path).as_posix()
+            if ignore_spec is None or not ignore_spec.match_file(relative_path):
+                files_to_zip.append(file_path)
 
     with zipfile.ZipFile(output_path, "w", zipfile.ZIP_DEFLATED) as zipf:
-        with tqdm(total=total_files, unit="file", desc="📁 Compressing") as pbar:
-            for file_path in directory_path.rglob("*"):
-                if file_path.is_file():
-                    arcname = file_path.relative_to(directory_path.parent)
-                    zipf.write(file_path, arcname)
-                    pbar.update(1)
+        with tqdm(total=len(files_to_zip), unit="file", desc="📁 Compressing") as pbar:
+            for file_path in files_to_zip:
+                arcname = file_path.relative_to(directory_path.parent)
+                zipf.write(file_path, arcname)
+                pbar.update(1)
 
     zip_size = output_path.stat().st_size
     print(f"✅ Created zip file: {output_path.name} ({zip_size / 1024 / 1024:.2f} MB)")
@@ -237,10 +256,12 @@ def submit_file(
     file_path: str,
     token: str,
     server_url: str = "https://submissions.h4hn.de",
+    use_gitignore: bool = True,
 ) -> dict:
     """
     Submit a file or directory to the submission platform using presigned URLs.
-    If a directory is provided, it will be zipped before upload.
+    If a directory is provided, it will be zipped before upload. Its .gitignore
+    is applied when use_gitignore is True.
     Automatically uses multipart upload for files larger than 50MB.
 
     Args:
@@ -259,7 +280,9 @@ def submit_file(
     # Handle directory by zipping it first
     temp_zip = None
     if file_path.is_dir():
-        temp_zip = create_zip_from_directory(file_path)
+        temp_zip = create_zip_from_directory(
+            file_path, use_gitignore=use_gitignore
+        )
         file_path = temp_zip
 
     try:
