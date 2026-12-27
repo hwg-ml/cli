@@ -1,0 +1,11 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "Preserve",
+    "jsx": "react-jsx",
+    "strict": true,
+    "types": ["bun"],
+    "skipLibCheck": true
+  },
+  "include": ["src", "tests"]
+}
