@@ -1,12 +1,26 @@
 # HWG-ML
 
-Install Bun 1.3.5 or newer, Git and uv. From the CLI checkout run
+Install HWG ML on macOS or Linux with:
 
 ```sh
-bun install --frozen-lockfile
-bun link
-hwg-ml
+curl -LsSf https://github.com/hwg-ml/cli/releases/latest/download/hwg-ml-installer.sh | sh
 ```
+
+On Windows, run:
+
+```powershell
+irm https://github.com/hwg-ml/cli/releases/latest/download/hwg-ml-installer.ps1 | iex
+```
+
+Homebrew users can run `brew install hwg-ml/tap/hwg-ml`.
+
+Run `hwg-ml upgrade` to update, or press U when the menu offers an update.
+Standalone installations use the updater from GitHub Releases. Homebrew
+installations use Brew. Set `HWG_ML_NO_UPDATE_CHECK=1` to disable the daily check.
+
+Install Git and uv for project setup and dependency operations. Developers can
+install Bun 1.3.5 or newer and run `bun install --frozen-lockfile`, then
+`bun link` from this checkout.
 
 Use the arrow keys to navigate, Tab to switch columns, Enter to select and
 Esc to cancel. Narrow terminals show one list.
@@ -14,7 +28,7 @@ Esc to cancel. Narrow terminals show one list.
 ## Workdirs and courses
 
 The first time you open a new workdir, choose its course. Open **Settings**
-or run `hwg-ml config` to edit the course, token and submission server together.
+or run `hwg-ml settings` to edit the course, token and submission server together.
 Use Tab and Shift+Tab to move, ←/→ to change course, then select **Save changes**.
 The course selection applies only to this workdir. Leave the token blank to keep
 the saved one. Changing course clears unsaved credentials. Esc discards edits. The CLI stores the selection by
@@ -96,3 +110,17 @@ Existing files are kept. Both commands also accept a CMS course name or slug.
 Run `bun run check` and `bun test`. Upload tests use a local HTTP server.
 For a local preview use `hwg-ml init ../preview --course ml --local ../hwg-ml-project-template`.
 Local previews depend on that checkout using a relative path.
+
+## Releases
+
+Run `bun run build` for a native executable in `dist/`.
+
+Set the version in `dist.toml`, commit it and push a matching tag such as
+`v0.2.0`. GitHub Actions builds the CLI for macOS, Linux and Windows on
+ARM64 and x64, then publishes the installers and archives to GitHub Releases.
+For Homebrew, give the repository secret `HOMEBREW_TAP_TOKEN` contents write
+access to `hwg-ml/homebrew-tap`.
+
+Edit `dist-workspace.toml` or `.github/setup-bun.yml` to change the release
+process. Run `dist generate` with the pinned cargo-dist version and commit
+the generated workflow. Run `dist plan` to preview a release.

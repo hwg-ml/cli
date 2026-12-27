@@ -1,4 +1,7 @@
 import { Command } from "commander";
+import { spawn, spawnSync } from "node:child_process";
+import { mkdir } from "node:fs/promises";
+import { settingsDirectory } from "../lib/settings";
 import { showForm } from "../components/Form";
 import {
   changeCourse,
@@ -59,7 +62,23 @@ export async function configuration(requested?: string) {
   await changeCourse(".", result.course);
 }
 
-export default new Command("config")
+async function openSettings() {
+  await mkdir(settingsDirectory(), { recursive: true, mode: 0o700 });
+  const command =
+    process.platform === "darwin"
+      ? "open"
+      : process.platform === "win32"
+        ? "explorer.exe"
+        : "xdg-open";
+  const child = spawn(command, [settingsDirectory()], {
+    stdio: "ignore",
+    detached: true,
+  });
+  child.unref();
+}
+
+export default new Command("settings")
   .description("Settings")
   .option("-c, --course <id>", "Course ID (ml or atit)")
-  .action((opts) => configuration(opts.course));
+  .option("-e, --edit", "Open the settings folder to edit token files")
+  .action((opts) => (opts.edit ? openSettings() : configuration(opts.course)));

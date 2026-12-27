@@ -4,7 +4,10 @@ import { dirname, join } from "node:path";
 import { z } from "zod";
 import { ask } from "../components/Prompt";
 
-export const titles = { ml: "Machine Learning", atit: "Advanced Topics in IT" };
+export const titles = {
+  ml: "Machine Learning",
+  atit: "Ausgwählte Themen der IT",
+};
 export const courseId = z.enum(["ml", "atit"]);
 export type Course = z.infer<typeof courseId>;
 export const defaultServer = "https://submissions.h4hn.de";
@@ -14,6 +17,7 @@ const settings = z.object({
 });
 export type Settings = Required<z.infer<typeof settings>>;
 export const manifest = ".hwg-ml.yaml";
+export const settingsDirectory = () => join(process.env.XDG_CONFIG_HOME || join(homedir(), ".config"), "hwg-ml");
 
 export async function findProject(dir: string) {
   let root = await realpath(dir);
@@ -31,11 +35,7 @@ export async function findProject(dir: string) {
 }
 
 function fileFor(id: string) {
-  return join(
-    process.env.XDG_CONFIG_HOME || join(homedir(), ".config"),
-    "hwg-ml",
-    id + ".json",
-  );
+  return join(settingsDirectory(), id + ".json");
 }
 
 async function read<T>(id: string, schema: z.ZodType<T>) {

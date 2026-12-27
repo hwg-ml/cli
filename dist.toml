@@ -1,0 +1,10 @@
+[package]
+name = "hwg-ml"
+version = "0.2.0"
+description = "HWG course materials, projects and submissions"
+repository = "https://github.com/hwg-ml/cli"
+homepage = "https://github.com/hwg-ml/cli"
+binaries = ["hwg-ml"]
+out-dir = "dist"
+build-command = ["bun", "run", "build"]
+

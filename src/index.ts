@@ -1,5 +1,7 @@
 #!/usr/bin/env bun
 import { Command } from "commander";
+import upgradeCommand, { upgrade } from "./commands/upgrade";
+import { checkForUpdate, version } from "./lib/releases";
 import settings, { configuration } from "./commands/settings";
 import exercises from "./commands/exercises";
 import initCommand, { chooseProject, init } from "./commands/init";
@@ -9,7 +11,9 @@ import update from "./commands/update";
 import { ask, Cancelled } from "./components/Prompt";
 import { chooseCourse, findProject, load, titles } from "./lib/settings";
 
-const cli = new Command("hwg-ml").description("HWG course tools");
+const cli = new Command("hwg-ml")
+  .description("HWG course tools")
+  .version(version);
 for (const command of [
   exercises,
   lectures,
@@ -17,14 +21,16 @@ for (const command of [
   update,
   initCommand,
   settings,
+  upgradeCommand,
 ])
   cli.addCommand(command);
 
 async function home() {
+  const updates = checkForUpdate();
   const project = await findProject(".");
   const options = Object.fromEntries(
     cli.commands
-      .filter((cmd) => project || cmd.name() !== "update")
+      .filter((cmd) => cmd !== upgradeCommand && (project || cmd !== update))
       .map((cmd) => [cmd.name(), cmd.description()]),
   );
   let initial: string | undefined;
@@ -33,7 +39,8 @@ async function home() {
     const action = await ask("What would you like to do?", {
       options,
       initial,
-      right: "config",
+      updates,
+      right: "settings",
       context: titles[course],
       token: !!(await load(course))?.token,
       note:
@@ -41,7 +48,8 @@ async function home() {
           ? "Python dependencies for " + titles[project.course]
           : undefined,
     });
-    if (action === "config") {
+    if (action === "upgrade") return upgrade(true);
+    if (action === "settings") {
       await configuration();
       continue;
     }

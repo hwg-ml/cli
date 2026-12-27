@@ -115,7 +115,7 @@ export async function init(destination: string | undefined, opts: Options) {
   if (opts.git) await Bun.$`git init --quiet`.cwd(dir);
   if (opts.sync) await Bun.$`uv sync`.cwd(dir);
   else console.log("Run uv sync inside the project.");
-  console.log("Run hwg-ml config to save your submission token.");
+  console.log("Run hwg-ml settings to save your submission token.");
 }
 
 export default new Command("init")

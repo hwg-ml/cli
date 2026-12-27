@@ -1,13 +1,13 @@
 {
   "name": "hwg-ml-cli",
-  "version": "0.2.0",
   "type": "module",
   "bin": {
     "hwg-ml": "src/index.ts"
   },
   "scripts": {
     "hwg-ml": "bun src/index.ts",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "build": "bun scripts/build.ts"
   },
   "dependencies": {
     "@inkjs/ui": "^2.0.0",

@@ -1,10 +1,12 @@
 import { Box, render, Text, useApp, useInput, useWindowSize } from "ink";
 import { PasswordInput, TextInput } from "@inkjs/ui";
 import { blue, cream, Header } from "./Header";
+import { UpdateNotice } from "./UpdateNotice";
 import { Menu } from "./Menu";
 
 type Prompt = {
   title: string;
+  updates?: Promise<string | undefined>;
   options?: Record<string, string>;
   initial?: string;
   right?: string;
@@ -18,18 +20,7 @@ type Prompt = {
 };
 
 function Question({ prompt, clear }: { prompt: Prompt; clear: () => void }) {
-  const {
-    title,
-    options,
-    right,
-    secret,
-    fallback,
-    placeholder,
-    context,
-    token,
-    note,
-    back,
-  } = prompt;
+  const { title, options, right, secret, fallback, placeholder, context, token, note, back } = prompt;
   const { exit } = useApp();
   const { columns, rows } = useWindowSize();
   const width = Math.min(columns, right ? 76 : 64);
@@ -47,60 +38,26 @@ function Question({ prompt, clear }: { prompt: Prompt; clear: () => void }) {
     if (answer) finish(answer);
   };
 
-  return (
-    <Box
-      width={width}
-      flexDirection="column"
-      borderStyle="round"
-      borderColor={blue}
-      paddingX={1}
-    >
-      <Header wide={wide} context={context} token={token} />
-      <Text color={cream} bold>
-        {title}
-      </Text>
-      {note && (
-        <Text color={cream} dimColor>
-          {note}
-        </Text>
-      )}
-      <Box marginY={wide ? 1 : 0} justifyContent="space-between">
-        {options ? (
-          <Menu
-            options={options}
-            initial={prompt.initial}
-            right={side}
-            onSelect={finish}
-          />
-        ) : (
-          <Box>
-            <Text color={blue}>❯ </Text>
-            {secret ? (
-              <PasswordInput onSubmit={submit} />
-            ) : (
-              <TextInput
-                placeholder={placeholder ?? fallback}
-                onSubmit={submit}
-              />
-            )}
-          </Box>
-        )}
-      </Box>
-      <Text color={blue}>
-        {side ? "↑↓ Move   Tab switch   " : options && "↑↓ Move   "}Enter{" "}
-        {options ? "select" : "continue"} Esc {back ? "back" : "cancel"}
-      </Text>
+  return <Box width={width} flexDirection="column" borderStyle="round" borderColor={blue} paddingX={1}>
+    <Header wide={wide} context={context} token={token} />
+    <Text color={cream} bold>{title}</Text>
+    {note && <Text color={cream} dimColor>{note}</Text>}
+    <Box marginY={wide ? 1 : 0} justifyContent="space-between">
+      {options ? <Menu options={options} initial={prompt.initial} right={side} onSelect={finish} /> : <Box>
+        <Text color={blue}>❯ </Text>
+        {secret ? <PasswordInput onSubmit={submit} /> : <TextInput placeholder={placeholder ?? fallback} onSubmit={submit} />}
+      </Box>}
     </Box>
-  );
+    {prompt.updates && <UpdateNotice check={prompt.updates} upgrade={() => finish("upgrade")} />}
+    <Text color={blue}>{side ? "↑↓ Move   Tab switch   " : options && "↑↓ Move   "}Enter {options ? "select" : "continue"}   Esc {back ? "back" : "cancel"}</Text>
+  </Box>;
 }
 
 export class Cancelled extends Error {}
 
 export async function ask(title: string, props: Omit<Prompt, "title"> = {}) {
   if (!process.stdin.isTTY) throw Error(`Interactive input required: ${title}`);
-  const app = render(
-    <Question prompt={{ title, ...props }} clear={() => app.clear()} />,
-  );
+  const app = render(<Question prompt={{ title, ...props }} clear={() => app.clear()} />);
   const result = await app.waitUntilExit();
   app.cleanup();
   if (typeof result !== "string") throw new Cancelled();

@@ -23,7 +23,7 @@ export function Header({ wide, context, token, status }: Props) {
           </Text>
           {status && <Text color={blue}>{status}</Text>}
           {token !== undefined && (
-            <Text color={blue}>
+            <Text color={token ? blue : "#E9D502"}>
               {token ? "✓ Token saved" : "No token saved"}
             </Text>
           )}
