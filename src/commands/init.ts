@@ -12,7 +12,8 @@ import {
   currentCourse,
   manifest,
 } from "../lib/settings";
-import { projectWizard } from "../components/ProjectWizard";
+import { withProgress } from "../components/Progress";
+import { projectCreated, projectWizard } from "../components/ProjectWizard";
 
 const eta = new Eta({ autoEscape: false });
 const registry = z.object({
@@ -111,11 +112,15 @@ export async function init(destination: string | undefined, opts: Options) {
   } finally {
     await rm(temp, { recursive: true, force: true });
   }
-  console.log(`Created ${dir}`);
   if (opts.git) await Bun.$`git init --quiet`.cwd(dir);
-  if (opts.sync) await Bun.$`uv sync`.cwd(dir);
-  else console.log("Run uv sync inside the project.");
-  console.log("Run hwg-ml settings to save your submission token.");
+  if (opts.sync) {
+    const result = await withProgress("Installing dependencies…", () =>
+      Bun.$`uv sync`.cwd(dir).quiet().nothrow(),
+    );
+    if (result.exitCode)
+      throw Error(result.stderr.toString().trim() || "Dependency installation failed.");
+  }
+  projectCreated(dir, opts.sync);
 }
 
 export default new Command("init")

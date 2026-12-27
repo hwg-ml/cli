@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { join } from "node:path";
-import { Box, render, Text, useApp, useInput, useWindowSize } from "ink";
+import { basename, join, relative } from "node:path";
+import { Box, render, renderToString, Text, useApp, useInput, useWindowSize } from "ink";
 import { TextInput } from "@inkjs/ui";
 import { type Course, titles } from "../lib/settings";
 import { blue, cream, Header } from "./Header";
@@ -222,4 +222,32 @@ export async function projectWizard(props: Props) {
   } finally {
     app.cleanup();
   }
+}
+
+export function projectCreated(dir: string, synced = false) {
+  const path = relative(process.cwd(), dir);
+  const target = /^[\w./-]+$/.test(path) && !path.startsWith("-")
+    ? path
+    : process.platform === "win32"
+      ? "'" + path.replaceAll("'", "''") + "'"
+      : Bun.$.escape(path.startsWith("-") ? "./" + path : path);
+  const steps = [["Open project", "cd " + target]];
+  if (!synced) steps.push(["Install dependencies", "uv sync"]);
+  steps.push(["Set submission token", "hwg-ml settings"]);
+
+  const columns = process.stdout.columns || 80;
+  console.log(renderToString(
+    <Box flexDirection="column" marginY={1}>
+      <Text bold color={blue}>✓ Created {basename(dir)}</Text>
+      <Box flexDirection="column" marginTop={1} paddingLeft={2}>
+        {steps.map(([label, command]) => (
+          <Box key={label} flexDirection={columns < 42 ? "column" : "row"}>
+            <Box width={22}><Text color={cream}>{label}</Text></Box>
+            <Text color={blue}><Text dimColor>$ </Text><Text bold>{command}</Text></Text>
+          </Box>
+        ))}
+      </Box>
+    </Box>,
+    { columns },
+  ));
 }
